@@ -1,0 +1,31 @@
+name: Backend
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_RANDOM_ROOT_PASSWORD: 'yes'
+          MYSQL_DATABASE: desk_isolated_test
+          MYSQL_USER: desk_test
+          MYSQL_PASSWORD: ${{ github.run_id }}-ci-only
+        ports:
+          - 13317:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost"
+          --health-interval=5s --health-timeout=3s --health-retries=25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - run: sh mvnw -B clean test
+      - run: sh mvnw -B clean verify
+        env:
+          DESK_EPHEMERAL_TEST_PASSWORD: ${{ github.run_id }}-ci-only

@@ -1,0 +1,10 @@
+**
+!src/
+!src/**
+!.mvn/
+!.mvn/**
+!mvnw
+!pom.xml
+**/application-local.*
+**/*.key
+**/*.pem
