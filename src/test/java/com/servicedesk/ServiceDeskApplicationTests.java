@@ -16,13 +16,27 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(properties={
-        "spring.datasource.url=jdbc:h2:mem:desk;MODE=MySQL;DB_CLOSE_DELAY=-1",
+        "spring.datasource.url=jdbc:h2:mem:desk;MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1",
         "spring.datasource.username=sa", "spring.datasource.password=",
-        "spring.jpa.hibernate.ddl-auto=create", "JWT_SECRET=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+        "spring.jpa.hibernate.ddl-auto=update", "JWT_SECRET=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
         "JWT_ISSUER=test", "JWT_AUDIENCE=desk", "JWT_EXPIRATION=900",
-        "ADMIN_ENABLED=true", "ADMIN_EMAIL=root@example.org", "ADMIN_PASSWORD=test-only-123"})
+        "DOCS_ENABLED=true","ADMIN_ENABLED=true", "ADMIN_EMAIL=root@example.org", "ADMIN_PASSWORD=test-only-123"})
 @AutoConfigureMockMvc
 class ServiceDeskApplicationTests {
+    @org.springframework.test.context.DynamicPropertySource
+    static void isolatedDatabase(org.springframework.test.context.DynamicPropertyRegistry registry) {
+        String secret=System.getenv("DESK_EPHEMERAL_TEST_PASSWORD");
+        if(secret!=null && !secret.isBlank()) {
+            registry.add("spring.datasource.url",()->"jdbc:mysql://127.0.0.1:13317/desk_isolated_test?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true");
+            registry.add("spring.datasource.username",()->"desk_test");
+            registry.add("spring.datasource.password",()->secret);
+        }
+    }
+
+    @Autowired org.springframework.jdbc.core.JdbcTemplate db;
+    @Autowired com.servicedesk.service.Journal journal;
+    @Autowired org.springframework.transaction.support.TransactionTemplate transactions;
+    @Autowired com.servicedesk.service.Sessions sessions;
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired TicketRepository tickets;
@@ -67,6 +81,29 @@ class ServiceDeskApplicationTests {
     }
 
     @Test
+    void passwordAndRevocation() throws Exception {
+        register("security");
+        String one=login("security");
+        String sid=call("GET auth/sessions",one,null,200).get(0).get("id").asString();
+        call("DELETE auth/sessions/"+sid,one,null,204);
+        call("GET auth/me",one,null,401);
+        String two=login("security");
+        call("POST auth/password",two,Map.of("current","test-only-123","next","changed-pass"),204);
+        call("GET auth/me",two,null,401);
+        call("POST auth/login",null,credentials("security"),401);
+    }
+
+    @Test
+    void apiDescription() throws Exception {
+        var bytes=mvc.perform(request(HttpMethod.GET,"/v3/api-docs")).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray();
+        var paths=json.readTree(bytes).get("paths");
+        assertTrue(paths.has("/api/tickets/{id}/action"));
+        assertTrue(paths.has("/api/reports/download"));
+        java.nio.file.Files.write(java.nio.file.Path.of("target","openapi.json"),bytes);
+    }
+
+    @Test
     void rejectBadRequests() throws Exception {
         var body = credentials("unsafe");
         call("POST auth/register", null, body, 400);
@@ -79,6 +116,42 @@ class ServiceDeskApplicationTests {
         var expired = new Tokens("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "test", "desk", 1).issue(1L);
         Thread.sleep(1100);
         call("GET auth/me", expired.accessToken(), null, 401);
+    }
+
+    @Test
+    void rotateAndDetectReplay() throws Exception {
+        var response=mvc.perform(request(HttpMethod.POST,"/api/auth/login").contentType("application/json")
+                .content(json.writeValueAsBytes(credentials("root")))).andExpect(status().isOk()).andReturn().getResponse();
+        var cookie=response.getCookie("desk_refresh");
+        assertTrue(cookie.isHttpOnly());
+        assertTrue(cookie.getSecure());
+        mvc.perform(request(HttpMethod.POST,"/api/auth/refresh").cookie(cookie)).andExpect(status().isForbidden());
+        var rotated=mvc.perform(request(HttpMethod.POST,"/api/auth/refresh").cookie(cookie).header("X-Desk","refresh"))
+                .andExpect(status().isOk()).andReturn().getResponse();
+        String access=json.readTree(rotated.getContentAsByteArray()).get("accessToken").asString();
+        call("GET auth/me",access,null,200);
+        int signature=access.lastIndexOf('.')+1;
+        call("GET auth/me",access.substring(0,signature)+(access.charAt(signature)=='a'?'b':'a')+access.substring(signature+1),null,401);
+        mvc.perform(request(HttpMethod.POST,"/api/auth/refresh").cookie(cookie).header("X-Desk","refresh"))
+                .andExpect(status().isUnauthorized());
+        call("GET auth/me",access,null,401);
+    }
+
+    @Test
+    void simultaneousRotationRevokesFamily() throws Exception {
+        var first=sessions.login(new com.servicedesk.dto.auth.Login("root@example.org","test-only-123"));
+        try(var pool=java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var gate=new java.util.concurrent.CyclicBarrier(2);
+            java.util.concurrent.Callable<Boolean> work=()->{
+                gate.await();
+                try { sessions.rotate(first.refresh()); return true; }
+                catch(org.springframework.security.authentication.BadCredentialsException expected) { return false; }
+            };
+            var a=pool.submit(work);
+            var b=pool.submit(work);
+            assertNotEquals(a.get(),b.get());
+            call("GET auth/me",first.token().accessToken(),null,401);
+        }
     }
 
     @Test
@@ -101,6 +174,8 @@ class ServiceDeskApplicationTests {
         var created = call("POST tickets", employee,
                 Map.of("title","WiFi","description","Offline","priority","HIGH"), 201);
         assertEquals("OPEN", created.get("status").asString());
+        assertEquals(1800,java.time.Duration.between(java.time.Instant.parse(created.get("createdAt").asString()),
+                java.time.Instant.parse(created.get("responseDue").asString())).toSeconds());
         long id = created.get("id").asLong();
         String path = "tickets/"+id;
         String patch = "PATCH "+path;
@@ -134,9 +209,81 @@ class ServiceDeskApplicationTests {
         call("GET tickets?size=101", admin, null, 400);
         call("GET tickets", admin, null, 200);
         call("GET dashboard/stats", admin, null, 200);
+        call("GET analytics/overview",employee,null,403);
+        var overview=call("GET analytics/overview",admin,null,200);
+        assertEquals(1,overview.get("metrics").get("total").asInt());
+        assertEquals(100,overview.get("metrics").get("resolutionRate").asInt());
+        for(String chart:List.of("ticket-trends","status-distribution","priority-distribution","category-distribution","engineer-performance","engineer-workload","sla-compliance","sla-trends","departments","asset-incidents","asset-status","resolution-trends","reopening-trends"))
+            assertTrue(call("GET analytics/"+chart+"?grouping=WEEK",admin,null,200).isArray());
+        call("POST reports/download",admin,Map.of("reportType","TICKET_SUMMARY","format","PDF",
+                "fromDate","2020-01-01","toDate","2026-01-01"),400);
+        for(String format:List.of("PDF","CSV","XLSX")){
+            var now=java.time.LocalDate.now(java.time.ZoneOffset.UTC);
+            var report=Map.of("reportType","TICKET_SUMMARY","format",format,"fromDate",now.minusDays(1),"toDate",now);
+            var response=mvc.perform(request(HttpMethod.POST,"/api/reports/download").header("Authorization","Bearer "+admin)
+                    .contentType("application/json").content(json.writeValueAsBytes(report))).andExpect(status().isOk())
+                    .andReturn().getResponse();
+            assertTrue(response.getHeader("Content-Disposition").startsWith("attachment"));
+            assertTrue(response.getContentAsByteArray().length>10);
+        }
+        call("GET reports/types",employee,null,403);
+        for(var type:com.servicedesk.reports.ReportService.Type.values()) {
+            var today=java.time.LocalDate.now(java.time.ZoneOffset.UTC);
+            var body=Map.of("reportType",type.name(),"format","CSV","fromDate",today.minusDays(7),"toDate",today);
+            call("POST reports/preview",admin,body,200);
+        }
+        call("GET work/summary",employee,null,200);
+        call("GET work/notifications",employee,null,200);
+        call("PUT admin/engineers/"+engineerId,admin,Map.of("skills","VPN","specialty","VPN","capacity",3,"experience",2,"available",true),204);
+        call("GET "+path+"/recommendations",admin,null,200);
+        call("POST "+path+"/comments",engineer,Map.of("text","private diagnostic","internal",true),204);
+        assertFalse(call("GET "+path+"/history",employee,null,200).toString().contains("private diagnostic"));
+        call(patch+"/action",employee,Map.of("action","REOPEN","reason","Regression"),200);
+        call(patch+"/start",engineer,null,200);
+        call(patch+"/action",engineer,Map.of("action","HOLD","reason","Waiting"),200);
+        call(patch+"/action",engineer,Map.of("action","RESUME"),200);
+        call(patch+"/resolve",engineer,resolution,200);
+        call(patch+"/action",employee,Map.of("action","CLOSE"),200);
+        call("POST admin/departments",admin,Map.of("name","Support","code","SUP","active",true),204);
+        call("PUT admin/catalogue",admin,Map.of("kind","CATEGORY","code","TELEPHONY","active",true),204);
+        call("PATCH admin/people/"+adminId,admin,Map.of("active",false),409);
+        call("PATCH admin/people/"+employeeId,admin,Map.of("departmentId",1,"active",false),204);
+        call("GET auth/me",employee,null,401);
+        call("PATCH admin/people/"+employeeId,admin,Map.of("departmentId",1,"active",true),204);
+        call("GET auth/me",employee,null,401);
+        employee=login("employee");
+        call("POST admin/assets",admin,Map.of("tag","LT-001","name","Laptop","type","LAPTOP"),204);
+        call("PATCH admin/assets/1",admin,Map.of("action","ASSIGN","ownerId",employeeId),204);
+        assertEquals(1,call("GET work/assets",employee,null,200).size());
+        assertEquals(0,call("GET work/assets",other,null,200).size());
+        call("PATCH admin/assets/1",admin,Map.of("action","MAINTENANCE","note","Repair","engineerId",otherId,"cost",25),204);
+        assertEquals(2,call("GET admin/assets/1/history",admin,null,200).size());
+        assertFalse(call("GET admin/audit?action=ROLE_CHANGE",admin,null,200).isEmpty());
+        assertTrue(call("GET work/notifications/unread",employee,null,200).asInt()>0);
         call("PATCH users/"+engineerId+"/role", admin, Map.of("role","EMPLOYEE"), 200);
         call("GET tickets/assigned", engineer, null, 403);
+        call("PUT admin/engineers/"+otherId,admin,Map.of("skills","VPN","specialty","VPN","capacity",1,"experience",1,"available",true),204);
+        var input=Map.of("title","VPN","description","Disconnected","priority","CRITICAL");
+        long a=call("POST tickets",employee,input,201).get("id").asLong();
+        long b=call("POST tickets",employee,input,201).get("id").asLong();
+        db.update("update tickets set response_due=? where id=?",java.sql.Timestamp.from(java.time.Instant.now().minusSeconds(60)),a);
+        db.update("update tickets set response_due=? where id=?",java.sql.Timestamp.from(java.time.Instant.now().plusSeconds(300)),b);
+        assertEquals(1,call("GET analytics/overview?priority=CRITICAL",admin,null,200).get("metrics").get("at_risk").asInt());
+        var fixed=java.time.Clock.fixed(java.time.Instant.now(),java.time.ZoneOffset.UTC);
+        var monitor=new com.servicedesk.service.Timeline(db,fixed,journal);
+        transactions.executeWithoutResult(tx->monitor.monitor());
+        transactions.executeWithoutResult(tx->monitor.monitor());
+        assertEquals(1,db.queryForObject("select count(*) from activity where ticket_id=? and action='SLA_BREACHED'",Integer.class,a));
+        assertEquals(1,db.queryForObject("select count(*) from activity where ticket_id=? and action='SLA_WARNING'",Integer.class,b));
+        try(var pool=java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var gate=new java.util.concurrent.CyclicBarrier(2);
+            var futures=List.of(a,b).stream().map(ticket->pool.submit(()->{
+                gate.await();
+                return mvc.perform(request(HttpMethod.PATCH,"/api/tickets/"+ticket+"/assign")
+                        .header("Authorization","Bearer "+admin).contentType("application/json")
+                        .content(json.writeValueAsBytes(Map.of("engineerId",otherId)))).andReturn().getResponse().getStatus();
+            })).toList();
+            assertEquals(Set.of(200,409),Set.of(futures.get(0).get(),futures.get(1).get()));
+        }
     }
 }
-
-

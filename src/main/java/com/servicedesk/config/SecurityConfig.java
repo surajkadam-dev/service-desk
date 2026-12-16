@@ -5,6 +5,7 @@ import com.servicedesk.repository.UserRepository;
 import jakarta.servlet.http.*;
 import java.io.IOException;
 import java.util.List;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.context.annotation.*;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.*;
@@ -57,20 +58,44 @@ public class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, UserRepository users, ObjectMapper mapper) throws Exception {
+    org.springframework.web.cors.UrlBasedCorsConfigurationSource corsConfigurationSource(
+            @org.springframework.beans.factory.annotation.Value("${FRONTEND_ORIGIN:}") String origin) {
+        var source=new org.springframework.web.cors.UrlBasedCorsConfigurationSource();
+        if (!origin.isBlank()) {
+            if (origin.contains("*") || !origin.matches("https?://[^/]+")) throw new IllegalArgumentException("Invalid origin");
+            var config=new org.springframework.web.cors.CorsConfiguration();
+            config.setAllowedOrigins(List.of(origin));
+            config.setAllowedMethods(List.of("GET","POST","PUT","PATCH","DELETE","OPTIONS"));
+            config.setAllowedHeaders(List.of("Authorization","Content-Type","X-Desk"));
+            config.setExposedHeaders(List.of("Content-Disposition","X-Correlation-ID"));
+            config.setAllowCredentials(true);
+            source.registerCorsConfiguration("/api/**",config);
+        }
+        return source;
+    }
+
+    @Bean
+    SecurityFilterChain securityFilterChain(HttpSecurity http, UserRepository users, JdbcTemplate db, ObjectMapper mapper) throws Exception {
         AuthenticationEntryPoint entry = (req,res,ex) -> error(mapper, req, res, 401);
         AccessDeniedHandler denied = (req,res,ex) -> error(mapper, req, res, 403);
-        // Only explicit Authorization headers authenticate requests. No cookie credentials.
-        return http.csrf(csrf -> csrf.disable())
+        // Refresh alone uses a strict cookie plus a mandatory non-simple header.
+        return http.cors(org.springframework.security.config.Customizer.withDefaults()).csrf(csrf -> csrf.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(a -> a
-                        .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login", "/api/auth/refresh").permitAll()
                         .requestMatchers("/api/users/**", "/api/dashboard/stats").hasRole("ADMIN")
-                        .requestMatchers("/api/auth/me", "/api/tickets/**").authenticated()
+                        .requestMatchers("/actuator/health","/swagger-ui/**","/swagger-ui.html","/v3/api-docs/**").permitAll()
+                        .requestMatchers("/api/admin/**","/api/analytics/**","/api/reports/**").hasRole("ADMIN")
+                        .requestMatchers("/api/auth/**", "/api/tickets/**","/api/work/**").authenticated()
                         .anyRequest().denyAll())
                 .exceptionHandling(e -> e.authenticationEntryPoint(entry).accessDeniedHandler(denied))
                 .oauth2ResourceServer(o -> o.authenticationEntryPoint(entry).accessDeniedHandler(denied)
                         .jwt(j -> j.jwtAuthenticationConverter(jwt -> {
+                            if (db.queryForObject("""
+                                    select count(*) from sessions s join users u on s.user_id=u.id
+                                    where s.id=? and u.id=? and s.revoked=false and u.active=true and s.expires_at>current_timestamp
+                                    """,Integer.class,jwt.getClaimAsString("sid"),Long.valueOf(jwt.getSubject())) != 1)
+                                throw new InvalidBearerTokenException("Inactive session");
                             var user = users.findById(Long.valueOf(jwt.getSubject()))
                                     .orElseThrow(() -> new InvalidBearerTokenException("Unknown subject"));
                             var authority = new SimpleGrantedAuthority("ROLE_" + user.getRole());
@@ -78,4 +103,3 @@ public class SecurityConfig {
                         }))).build();
     }
 }
-

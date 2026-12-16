@@ -3,621 +3,2639 @@
     "name": "Service Desk",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
-  "variable": [
-    {
-      "key": "baseUrl",
-      "value": "http://localhost:8080"
-    },
-    {
-      "key": "adminToken",
-      "value": ""
-    },
-    {
-      "key": "employeeToken",
-      "value": ""
-    },
-    {
-      "key": "engineerToken",
-      "value": ""
-    },
-    {
-      "key": "ticketId",
-      "value": ""
-    },
-    {
-      "key": "engineerId",
-      "value": ""
-    }
-  ],
+  "variable": [],
   "item": [
     {
-      "name": "Register Sam",
-      "request": {
-        "method": "POST",
-        "url": "{{baseUrl}}/api/auth/register",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"name\": \"employee\",\n  \"email\": \"{{employeeEmail}}\",\n  \"password\": \"{{employeePassword}}\"\n}"
-        }
-      },
-      "event": [
+      "name": "01 · Run the placement demo",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"Expected status\", () => pm.response.to.have.status(201))"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Register future engineer",
-      "request": {
-        "method": "POST",
-        "url": "{{baseUrl}}/api/auth/register",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"name\": \"engineer\",\n  \"email\": \"{{engineerEmail}}\",\n  \"password\": \"{{engineerPassword}}\"\n}"
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"Expected status\", () => pm.response.to.have.status(201))",
-              "if(pm.response.code < 300) pm.collectionVariables.set(\"engineerId\",pm.response.json().id)"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Admin login",
-      "request": {
-        "method": "POST",
-        "url": "{{baseUrl}}/api/auth/login",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"Expected status\", () => pm.response.to.have.status(200))",
-              "if(pm.response.code < 300) pm.collectionVariables.set(\"adminToken\",pm.response.json().accessToken)"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Change role. Preserve the last admin and active assignments.",
-      "request": {
-        "method": "PATCH",
-        "url": "{{baseUrl}}/api/users/{{engineerId}}/role",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
+          "name": "Register Sam",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/register",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"employee\",\n  \"email\": \"{{employeeEmail}}\",\n  \"password\": \"{{employeePassword}}\"\n}"
+            }
           },
-          {
-            "key": "Authorization",
-            "value": "Bearer {{adminToken}}"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"role\": \"ENGINEER\"\n}"
-        }
-      },
-      "event": [
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected status\", () => pm.response.to.have.status(201))",
+                  "if(pm.response.code===201)pm.environment.set('employeeId',pm.response.json().id)"
+                ]
+              }
+            }
+          ]
+        },
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"Expected status\", () => pm.response.to.have.status(200))"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Employee login",
-      "request": {
-        "method": "POST",
-        "url": "{{baseUrl}}/api/auth/login",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"email\": \"{{employeeEmail}}\",\n  \"password\": \"{{employeePassword}}\"\n}"
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"Expected status\", () => pm.response.to.have.status(200))",
-              "if(pm.response.code < 300) pm.collectionVariables.set(\"employeeToken\",pm.response.json().accessToken)"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Report an issue as yourself.",
-      "request": {
-        "method": "POST",
-        "url": "{{baseUrl}}/api/tickets",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
+          "name": "Register future engineer",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/register",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"engineer\",\n  \"email\": \"{{engineerEmail}}\",\n  \"password\": \"{{engineerPassword}}\"\n}"
+            }
           },
-          {
-            "key": "Authorization",
-            "value": "Bearer {{employeeToken}}"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"title\": \"VPN\",\n  \"description\": \"Connection times out\",\n  \"priority\": \"HIGH\"\n}"
-        }
-      },
-      "event": [
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected status\", () => pm.response.to.have.status(201))",
+                  "if(pm.response.code < 300) pm.environment.set(\"engineerId\",pm.response.json().id)"
+                ]
+              }
+            }
+          ]
+        },
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"Expected status\", () => pm.response.to.have.status(201))",
-              "if(pm.response.code < 300) pm.collectionVariables.set(\"ticketId\",pm.response.json().id)"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Renew admin token",
-      "request": {
-        "method": "POST",
-        "url": "{{baseUrl}}/api/auth/login",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"Expected status\", () => pm.response.to.have.status(200))",
-              "if(pm.response.code < 300) pm.collectionVariables.set(\"adminToken\",pm.response.json().accessToken)"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Assign an OPEN ticket to an engineer.",
-      "request": {
-        "method": "PATCH",
-        "url": "{{baseUrl}}/api/tickets/{{ticketId}}/assign",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
+          "name": "Admin login",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+            }
           },
-          {
-            "key": "Authorization",
-            "value": "Bearer {{adminToken}}"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"engineerId\": {{engineerId}}\n}"
-        }
-      },
-      "event": [
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected status\", () => pm.response.to.have.status(200))",
+                  "if(pm.response.code < 300) pm.environment.set(\"adminToken\",pm.response.json().accessToken)"
+                ]
+              }
+            }
+          ]
+        },
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"Expected status\", () => pm.response.to.have.status(200))"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Engineer login",
-      "request": {
-        "method": "POST",
-        "url": "{{baseUrl}}/api/auth/login",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"email\": \"{{engineerEmail}}\",\n  \"password\": \"{{engineerPassword}}\"\n}"
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"Expected status\", () => pm.response.to.have.status(200))",
-              "if(pm.response.code < 300) pm.collectionVariables.set(\"engineerToken\",pm.response.json().accessToken)"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "List your assignments including resolved work.",
-      "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/api/tickets/assigned",
-        "header": [
-          {
-            "key": "Authorization",
-            "value": "Bearer {{engineerToken}}"
-          }
-        ]
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"Expected status\", () => pm.response.to.have.status(200))"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Start your ASSIGNED ticket.",
-      "request": {
-        "method": "PATCH",
-        "url": "{{baseUrl}}/api/tickets/{{ticketId}}/start",
-        "header": [
-          {
-            "key": "Authorization",
-            "value": "Bearer {{engineerToken}}"
-          }
-        ]
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"Expected status\", () => pm.response.to.have.status(200))"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Resolve your IN_PROGRESS ticket.",
-      "request": {
-        "method": "PATCH",
-        "url": "{{baseUrl}}/api/tickets/{{ticketId}}/resolve",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
+          "name": "Change role. Preserve the last admin and active assignments.",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/users/{{engineerId}}/role",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"ENGINEER\"\n}"
+            }
           },
-          {
-            "key": "Authorization",
-            "value": "Bearer {{engineerToken}}"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"resolution\": \"Renewed certificate\"\n}"
-        }
-      },
-      "event": [
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected status\", () => pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"Expected status\", () => pm.response.to.have.status(200))"
+          "name": "Employee login",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{employeeEmail}}\",\n  \"password\": \"{{employeePassword}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected status\", () => pm.response.to.have.status(200))",
+                  "if(pm.response.code < 300) pm.environment.set(\"employeeToken\",pm.response.json().accessToken)"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Report an issue as yourself.",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/tickets",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"VPN\",\n  \"description\": \"Connection times out\",\n  \"priority\": \"HIGH\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected status\", () => pm.response.to.have.status(201))",
+                  "if(pm.response.code < 300) pm.environment.set(\"ticketId\",pm.response.json().id)"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Renew admin token",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected status\", () => pm.response.to.have.status(200))",
+                  "if(pm.response.code < 300) pm.environment.set(\"adminToken\",pm.response.json().accessToken)"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Assign an OPEN ticket to an engineer.",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/tickets/{{ticketId}}/assign",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"engineerId\": {{engineerId}}\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected status\", () => pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Engineer login",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{engineerEmail}}\",\n  \"password\": \"{{engineerPassword}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected status\", () => pm.response.to.have.status(200))",
+                  "if(pm.response.code < 300) pm.environment.set(\"engineerToken\",pm.response.json().accessToken)"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List your assignments including resolved work.",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tickets/assigned",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{engineerToken}}"
+              }
             ]
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected status\", () => pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Start your ASSIGNED ticket.",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/tickets/{{ticketId}}/start",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{engineerToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected status\", () => pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Resolve your IN_PROGRESS ticket.",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/tickets/{{ticketId}}/resolve",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{engineerToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resolution\": \"Renewed certificate\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected status\", () => pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Renew employee token",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{employeeEmail}}\",\n  \"password\": \"{{employeePassword}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected status\", () => pm.response.to.have.status(200))",
+                  "if(pm.response.code < 300) pm.environment.set(\"employeeToken\",pm.response.json().accessToken)"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read as creator, assigned engineer or admin.",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tickets/{{ticketId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected status\", () => pm.response.to.have.status(200))",
+                  "pm.test(\"Resolved\",()=>pm.expect(pm.response.json().status).to.eql(\"RESOLVED\"))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Forbidden",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected status\", () => pm.response.to.have.status(403))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing token",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/me",
+            "header": []
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected status\", () => pm.response.to.have.status(401))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read your profile.",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/me",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected status\", () => pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List accounts.",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected status\", () => pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List engineers including busy ones.",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/engineers",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected status\", () => pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List all tickets.",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tickets",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected status\", () => pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List tickets you created.",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tickets/me",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected status\", () => pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Count tickets per state.",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/dashboard/stats",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ]
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected status\", () => pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
     {
-      "name": "Renew employee token",
-      "request": {
-        "method": "POST",
-        "url": "{{baseUrl}}/api/auth/login",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"email\": \"{{employeeEmail}}\",\n  \"password\": \"{{employeePassword}}\"\n}"
-        }
-      },
-      "event": [
+      "name": "Authentication",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"Expected status\", () => pm.response.to.have.status(200))",
-              "if(pm.response.code < 300) pm.collectionVariables.set(\"employeeToken\",pm.response.json().accessToken)"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Read as creator, assigned engineer or admin.",
-      "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/api/tickets/{{ticketId}}",
-        "header": [
-          {
-            "key": "Authorization",
-            "value": "Bearer {{employeeToken}}"
-          }
-        ]
-      },
-      "event": [
+          "name": "POST auth/register",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/register",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Create an employee. Supplying role fails.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sam\",\n  \"email\": \"{{employeeEmail}}\",\n  \"password\": \"{{employeePassword}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 201\",()=>pm.response.to.have.status(201))",
+                  "if(pm.response.code===201){const v=pm.response.json().id;if(v)pm.environment.set('employeeId',v)}"
+                ]
+              }
+            }
+          ]
+        },
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"Expected status\", () => pm.response.to.have.status(200))",
-              "pm.test(\"Resolved\",()=>pm.expect(pm.response.json().status).to.eql(\"RESOLVED\"))"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Forbidden",
-      "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/api/users",
-        "header": [
-          {
-            "key": "Authorization",
-            "value": "Bearer {{employeeToken}}"
-          }
-        ]
-      },
-      "event": [
+          "name": "POST auth/login",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "Exchange credentials for a bearer token.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{employeeEmail}}\",\n  \"password\": \"{{employeePassword}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))",
+                  "if(pm.response.code===200){const v=pm.response.json().accessToken;if(v)pm.environment.set('employeeToken',v)}"
+                ]
+              }
+            }
+          ]
+        },
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"Expected status\", () => pm.response.to.have.status(403))"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Missing token",
-      "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/api/auth/me",
-        "header": []
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"Expected status\", () => pm.response.to.have.status(401))"
-            ]
-          }
+          "name": "GET auth/me",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/me",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "description": "Read your profile."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
     {
-      "name": "Read your profile.",
-      "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/api/auth/me",
-        "header": [
-          {
-            "key": "Authorization",
-            "value": "Bearer {{employeeToken}}"
-          }
-        ]
-      },
-      "event": [
+      "name": "Sessions",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"Expected status\", () => pm.response.to.have.status(200))"
-            ]
-          }
+          "name": "POST auth/refresh",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/refresh",
+            "header": [
+              {
+                "key": "X-Desk",
+                "value": "refresh"
+              }
+            ],
+            "description": "Rotate a single-use refresh cookie. Replaying it revokes the family."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))",
+                  "if(pm.response.code===200){const v=pm.response.json().accessToken;if(v)pm.environment.set('employeeToken',v)}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST auth/logout",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/logout?all=false",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "description": "Revoke the caller session and clear the cookie. Optional boolean all defaults false."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 204\",()=>pm.response.to.have.status(204))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET auth/sessions",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/sessions",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "description": "List your active session families."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))",
+                  "if(pm.response.code===200){const v=pm.response.json()[0]?.id;if(v)pm.environment.set('sessionId',v)}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE auth/sessions/{id}",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/auth/sessions/{{sessionId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "description": "Revoke your own UUID session. Unknown and unrelated IDs have no effect."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 204\",()=>pm.response.to.have.status(204))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST auth/password",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/password",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "description": "Verify current password and revoke all sessions. Both strings required, next follows registration length.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"current\": \"{{employeePassword}}\",\n  \"next\": \"{{newPassword}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 204\",()=>pm.response.to.have.status(204))"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
     {
-      "name": "List accounts.",
-      "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/api/users",
-        "header": [
-          {
-            "key": "Authorization",
-            "value": "Bearer {{adminToken}}"
-          }
-        ]
-      },
-      "event": [
+      "name": "Users",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"Expected status\", () => pm.response.to.have.status(200))"
-            ]
-          }
+          "name": "GET users",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "List accounts."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH users/{id}/role",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/users/{{engineerId}}/role",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "Change role. Preserve the last admin and active assignments.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"ENGINEER\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET admin/people",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/people?page=0",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "Directory and engineer profiles. Optional departmentId and page."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
     {
-      "name": "List engineers including busy ones.",
-      "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/api/users/engineers",
-        "header": [
-          {
-            "key": "Authorization",
-            "value": "Bearer {{adminToken}}"
-          }
-        ]
-      },
-      "event": [
+      "name": "Departments",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"Expected status\", () => pm.response.to.have.status(200))"
-            ]
-          }
+          "name": "GET admin/departments",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/departments",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "List departments including inactive units."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))",
+                  "if(pm.response.code===200){const v=pm.response.json().find(x=>x.code==='OPS')?.id;if(v)pm.environment.set('departmentId',v)}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST admin/departments",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/departments",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "Create or supply optional numeric id to update. Unique name up to 100, code up to 32, optional description up to 500.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Operations\",\n  \"code\": \"OPS\",\n  \"active\": true\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 204\",()=>pm.response.to.have.status(204))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH admin/people/{id}",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/admin/people/{{employeeId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "Set active and optional departmentId. Omission clears membership. Protect final active admin and assigned engineers.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": true,\n  \"departmentId\": {{departmentId}}\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 204\",()=>pm.response.to.have.status(204))"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
     {
-      "name": "List all tickets.",
-      "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/api/tickets",
-        "header": [
-          {
-            "key": "Authorization",
-            "value": "Bearer {{adminToken}}"
-          }
-        ]
-      },
-      "event": [
+      "name": "Engineers",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"Expected status\", () => pm.response.to.have.status(200))"
-            ]
-          }
+          "name": "GET users/engineers",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/engineers",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "List engineers including busy ones."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT admin/engineers/{id}",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/admin/engineers/{{engineerId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "Set profile for an engineer. Comma-separated active skill codes up to 500, specialty up to 60, capacity 1–100, experience 0–80 years.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"skills\": \"VPN,NETWORKING\",\n  \"specialty\": \"VPN\",\n  \"capacity\": 5,\n  \"experience\": 2,\n  \"available\": true\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 204\",()=>pm.response.to.have.status(204))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH work/availability",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/work/availability?available=true",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{engineerToken}}"
+              }
+            ],
+            "description": "Change your own availability. Required boolean available."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 204\",()=>pm.response.to.have.status(204))"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
     {
-      "name": "List tickets you created.",
-      "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/api/tickets/me",
-        "header": [
-          {
-            "key": "Authorization",
-            "value": "Bearer {{employeeToken}}"
-          }
-        ]
-      },
-      "event": [
+      "name": "Skills",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"Expected status\", () => pm.response.to.have.status(200))"
-            ]
-          }
+          "name": "GET work/catalogue",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/work/catalogue?kind=SKILL",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "description": "List SKILL or CATEGORY codes. kind is required."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT admin/catalogue · SKILL",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/admin/catalogue",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "Create or toggle CATEGORY or SKILL. Use 1–50 uppercase letters, digits or underscore starting with a letter. OTHER category stays active.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kind\": \"SKILL\",\n  \"code\": \"TELEPHONY\",\n  \"active\": true\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 204\",()=>pm.response.to.have.status(204))"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
     {
-      "name": "Count tickets per state.",
-      "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/api/dashboard/stats",
-        "header": [
-          {
-            "key": "Authorization",
-            "value": "Bearer {{adminToken}}"
-          }
-        ]
-      },
-      "event": [
+      "name": "Ticket categories",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"Expected status\", () => pm.response.to.have.status(200))"
-            ]
-          }
+          "name": "GET work/catalogue",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/work/catalogue?kind=CATEGORY",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "description": "List SKILL or CATEGORY codes. kind is required."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT admin/catalogue",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/admin/catalogue",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "Create or toggle CATEGORY or SKILL. Use 1–50 uppercase letters, digits or underscore starting with a letter. OTHER category stays active.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kind\": \"CATEGORY\",\n  \"code\": \"TELEPHONY\",\n  \"active\": true\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 204\",()=>pm.response.to.have.status(204))"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Tickets",
+      "item": [
+        {
+          "name": "POST tickets",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/tickets",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "description": "Report an issue as yourself.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"VPN\",\n  \"description\": \"Connection times out\",\n  \"priority\": \"HIGH\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 201\",()=>pm.response.to.have.status(201))",
+                  "if(pm.response.code===201){const v=pm.response.json().id;if(v)pm.environment.set('ticketId',v)}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET tickets",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tickets",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "List all tickets."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET tickets/me",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tickets/me",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "description": "List tickets you created."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET tickets/assigned",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tickets/assigned",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{engineerToken}}"
+              }
+            ],
+            "description": "List your assignments including resolved work."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET tickets/{id}",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tickets/{{ticketId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "description": "Read as creator, assigned engineer or admin."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH tickets/{id}/assign",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/tickets/{{ticketId}}/assign",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "Assign an OPEN ticket to an engineer.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"engineerId\": {{engineerId}}\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH tickets/{id}/start",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/tickets/{{ticketId}}/start",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{engineerToken}}"
+              }
+            ],
+            "description": "Start your ASSIGNED ticket."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH tickets/{id}/resolve",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/tickets/{{ticketId}}/resolve",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{engineerToken}}"
+              }
+            ],
+            "description": "Resolve your IN_PROGRESS ticket.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"resolution\": \"Renewed certificate\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH tickets/{id}/reassign",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/tickets/{{ticketId}}/reassign",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "Move active work to a different eligible engineer and reset status to ASSIGNED.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"engineerId\": {{engineerId}}\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH tickets/{id}",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/tickets/{{ticketId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "description": "Edit OPEN ticket details. Preserve the original assetId.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"VPN\",\n  \"description\": \"Connection times out\",\n  \"priority\": \"HIGH\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH tickets/{id}/action",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/tickets/{{ticketId}}/action",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "description": "Use the transition matrix. reason is required for HOLD, REOPEN and CANCEL, up to 1000 characters.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"CLOSE\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Engineer recommendations",
+      "item": [
+        {
+          "name": "GET tickets/{id}/recommendations",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tickets/{{ticketId}}/recommendations",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "Rank eligible engineers for a ticket."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "SLA policies",
+      "item": [
+        {
+          "name": "GET admin/policies",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/policies",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "List all four priority targets in minutes."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT admin/policies",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/admin/policies",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "Update targets for a priority. Integer minutes 1–525600. Resolution must be at least response.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"priority\": \"HIGH\",\n  \"responseMinutes\": 30,\n  \"resolutionMinutes\": 240\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 204\",()=>pm.response.to.have.status(204))"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "SLA escalations",
+      "item": [
+        {
+          "name": "GET admin/escalations",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/escalations?page=0",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "Read SLA events newest first."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Assets",
+      "item": [
+        {
+          "name": "POST admin/assets",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/admin/assets",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "Register or replace details with optional id. Required unique tag up to 64, name up to 120, type. See inventory rules.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tag\": \"LT-042\",\n  \"name\": \"Support laptop\",\n  \"type\": \"LAPTOP\",\n  \"cost\": 68000,\n  \"warranty\": \"2027-12-16\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 204\",()=>pm.response.to.have.status(204))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET work/assets",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/work/assets?page=0",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "Admin sees all, employees see personal assets, engineers also see assets on assigned tickets. Optional q, status and page."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))",
+                  "if(pm.response.code===200){const v=pm.response.json().find(x=>x.tag==='LT-042')?.id;if(v)pm.environment.set('assetId',v)}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH admin/assets/{id}",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/admin/assets/{{assetId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "Record an asset movement. See inventory rules.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"ASSIGN\",\n  \"ownerId\": {{employeeId}}\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 204\",()=>pm.response.to.have.status(204))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET admin/assets/{id}/incidents",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/assets/{{assetId}}/incidents",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "Latest 100 linked incidents."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Asset maintenance",
+      "item": [
+        {
+          "name": "GET admin/assets/{id}/history",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/assets/{{assetId}}/history",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "Latest 100 transfers and maintenance records."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH admin/assets/{id} · MAINTENANCE",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/admin/assets/{{assetId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "Record an asset movement. See inventory rules.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"MAINTENANCE\",\n  \"note\": \"Roller replacement\",\n  \"engineerId\": {{engineerId}},\n  \"cost\": 500\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 204\",()=>pm.response.to.have.status(204))"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Comments",
+      "item": [
+        {
+          "name": "POST tickets/{id}/comments",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/tickets/{{ticketId}}/comments",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "description": "Post nonblank text up to 2000 characters. Optional boolean internal defaults false and requires admin or assigned engineer.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Issue reproduced\",\n  \"internal\": false\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 204\",()=>pm.response.to.have.status(204))"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Ticket history",
+      "item": [
+        {
+          "name": "GET tickets/{id}/history",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tickets/{{ticketId}}/history?page=0",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "description": "Read up to 50 activities per page. Internal notes only for admin and current assigned engineer."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Notifications",
+      "item": [
+        {
+          "name": "GET work/notifications",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/work/notifications?page=0",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "description": "Your notification history, newest first."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))",
+                  "if(pm.response.code===200){const v=pm.response.json()[0]?.id;if(v)pm.environment.set('notificationId',v)}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET work/notifications/unread",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/work/notifications/unread",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "description": "Count your unread notifications."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH work/notifications",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/work/notifications?notificationId={{notificationId}}",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "description": "Mark your own notification read. Omit optional notificationId to mark all."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 204\",()=>pm.response.to.have.status(204))"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Audit logs",
+      "item": [
+        {
+          "name": "GET admin/audit",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/admin/audit?action=LOGIN&page=0",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "Filter by optional action prefix and page."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Analytics",
+      "item": [
+        {
+          "name": "GET dashboard/stats",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/dashboard/stats",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "Count tickets per state."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET work/summary",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/work/summary",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "description": "Lifetime assignment counts for engineers and authored counts otherwise."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET analytics/overview",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/analytics/overview?fromDate={{fromDate}}&toDate={{toDate}}&grouping=DAY",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "Retrieve overview. Supports the analytics filters."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET analytics/ticket-trends",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/analytics/ticket-trends?fromDate={{fromDate}}&toDate={{toDate}}&grouping=DAY",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "Retrieve ticket trends. Supports the analytics filters."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET analytics/status-distribution",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/analytics/status-distribution?fromDate={{fromDate}}&toDate={{toDate}}&grouping=DAY",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "Retrieve status distribution. Supports the analytics filters."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET analytics/priority-distribution",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/analytics/priority-distribution?fromDate={{fromDate}}&toDate={{toDate}}&grouping=DAY",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "Retrieve priority distribution. Supports the analytics filters."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET analytics/category-distribution",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/analytics/category-distribution?fromDate={{fromDate}}&toDate={{toDate}}&grouping=DAY",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "Retrieve category distribution. Supports the analytics filters."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET analytics/engineer-performance",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/analytics/engineer-performance?fromDate={{fromDate}}&toDate={{toDate}}&grouping=DAY",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "Retrieve engineer performance. Supports the analytics filters."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET analytics/engineer-workload",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/analytics/engineer-workload?fromDate={{fromDate}}&toDate={{toDate}}&grouping=DAY",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "Retrieve engineer workload. Supports the analytics filters."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET analytics/sla-compliance",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/analytics/sla-compliance?fromDate={{fromDate}}&toDate={{toDate}}&grouping=DAY",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "Retrieve sla compliance. Supports the analytics filters."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET analytics/sla-trends",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/analytics/sla-trends?fromDate={{fromDate}}&toDate={{toDate}}&grouping=DAY",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "Retrieve sla trends. Supports the analytics filters."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET analytics/departments",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/analytics/departments?fromDate={{fromDate}}&toDate={{toDate}}&grouping=DAY",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "Retrieve departments. Supports the analytics filters."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET analytics/asset-incidents",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/analytics/asset-incidents?fromDate={{fromDate}}&toDate={{toDate}}&grouping=DAY",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "Retrieve asset incidents. Supports the analytics filters."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET analytics/asset-status",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/analytics/asset-status?fromDate={{fromDate}}&toDate={{toDate}}&grouping=DAY",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "Retrieve asset status. Supports the analytics filters."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET analytics/resolution-trends",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/analytics/resolution-trends?fromDate={{fromDate}}&toDate={{toDate}}&grouping=DAY",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "Retrieve resolution trends. Supports the analytics filters."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET analytics/reopening-trends",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/analytics/reopening-trends?fromDate={{fromDate}}&toDate={{toDate}}&grouping=DAY",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "Retrieve reopening trends. Supports the analytics filters."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Reports",
+      "item": [
+        {
+          "name": "GET reports/types",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/reports/types",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "Enumerate export strategies by report type."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST reports/preview",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/reports/preview",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "Preview first 25 rows of a valid export selection.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reportType\": \"TICKET_SUMMARY\",\n  \"format\": \"PDF\",\n  \"fromDate\": \"{{fromDate}}\",\n  \"toDate\": \"{{toDate}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST reports/download",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/reports/download",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "Download a binary attachment. See report rules.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reportType\": \"TICKET_SUMMARY\",\n  \"format\": \"PDF\",\n  \"fromDate\": \"{{fromDate}}\",\n  \"toDate\": \"{{toDate}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET reports/history",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/reports/history?page=0",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "List generation and preview audit records."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST reports/download · CSV",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/reports/download",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "Download a binary attachment. See report rules.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reportType\": \"TICKET_SUMMARY\",\n  \"format\": \"CSV\",\n  \"fromDate\": \"{{fromDate}}\",\n  \"toDate\": \"{{toDate}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST reports/download · XLSX",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/reports/download",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{adminToken}}"
+              }
+            ],
+            "description": "Download a binary attachment. See report rules.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reportType\": \"TICKET_SUMMARY\",\n  \"format\": \"XLSX\",\n  \"fromDate\": \"{{fromDate}}\",\n  \"toDate\": \"{{toDate}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected 200\",()=>pm.response.to.have.status(200))"
+                ]
+              }
+            }
+          ]
         }
       ]
     }

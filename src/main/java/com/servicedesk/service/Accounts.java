@@ -20,22 +20,28 @@ public class Accounts {
     private final TicketRepository tickets;
     private final AuthenticationManager manager;
     private final Tokens tokens;
+    private final Journal journal;
 
-    public Accounts(UserRepository users, TicketRepository tickets, AuthenticationManager manager, Tokens tokens) {
+    public Accounts(UserRepository users, TicketRepository tickets, AuthenticationManager manager, Tokens tokens, Journal journal) {
         this.users = users;
         this.tickets = tickets;
         this.manager = manager;
         this.tokens = tokens;
+        this.journal=journal;
     }
 
     public Login.Token login(Login input) {
+        return tokens.issue(authenticate(input));
+    }
+
+    public Long authenticate(Login input) {
         if (input.password().getBytes(StandardCharsets.UTF_8).length > 72) throw new IllegalArgumentException();
         var result = manager.authenticate(UsernamePasswordAuthenticationToken.unauthenticated(
                 input.email().strip().toLowerCase(Locale.ROOT), input.password()));
-        return tokens.issue(Long.valueOf(result.getName()));
+        return Long.valueOf(result.getName());
     }
 
-    User current() {
+    public User current() {
         String id = SecurityContextHolder.getContext().getAuthentication().getName();
         return users.findById(Long.valueOf(id)).orElseThrow();
     }
@@ -59,10 +65,11 @@ public class Accounts {
         // Serialize role updates before counting admins or checking assignments.
         var admins = users.findByRoleOrderById(Role.ADMIN);
         var user = users.lockUser(id).orElseThrow();
-        if (next != Role.ADMIN && user.getRole() == Role.ADMIN && admins.size() <= 1)
+        if (next != Role.ADMIN && user.getRole() == Role.ADMIN && user.isActive() && admins.stream().filter(User::isActive).count() <= 1)
             throw new IllegalStateException("Last administrator");
-        if (next != Role.ENGINEER && tickets.existsByAssignedToIdAndStatusNot(id, TicketStatus.RESOLVED))
+        if (next != Role.ENGINEER && tickets.existsByAssignedToIdAndStatusIn(id, Dispatch.ACTIVE))
             throw new IllegalStateException("Active assignment");
+        journal.audit(current().getId(),"ROLE_CHANGE",id,user.getRole()+" -> "+next,true);
         user.changeRole(next);
         return profile(user);
     }

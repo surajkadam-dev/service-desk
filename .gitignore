@@ -37,3 +37,6 @@ application-local.*
 *.log
 *.pem
 *.key
+.cache/
+.local/
+!.env.example

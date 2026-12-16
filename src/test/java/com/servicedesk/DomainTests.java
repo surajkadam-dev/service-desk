@@ -47,7 +47,7 @@ class DomainTests {
     void loginAndTokenValidation() {
         var manager = mock(AuthenticationManager.class);
         var tokens = new Tokens(key, "issuer", "api", 900);
-        var service = new Accounts(users, mock(TicketRepository.class), manager, tokens);
+        var service = new Accounts(users, mock(TicketRepository.class), manager, tokens, mock(Journal.class));
         var input = new Login(request.email(), request.password());
         when(manager.authenticate(any())).thenReturn(UsernamePasswordAuthenticationToken.unauthenticated("7", null))
                 .thenThrow(new BadCredentialsException("Invalid"));

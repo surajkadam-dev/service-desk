@@ -38,15 +38,19 @@ public class Tokens {
                 new JwtTimestampValidator(Duration.ZERO), new JwtIssuerValidator(issuer),
                 jwt -> jwt.getExpiresAt() != null && jwt.getAudience() != null
                         && jwt.getAudience().contains(audience)
-                        && jwt.getSubject() != null && jwt.getSubject().matches("[1-9][0-9]{0,17}")
+                        && jwt.getClaimAsString("sid") != null && jwt.getSubject() != null && jwt.getSubject().matches("[1-9][0-9]{0,17}")
                         ? OAuth2TokenValidatorResult.success()
                         : OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token"))));
         return decoder;
     }
 
     public Login.Token issue(Long id) {
+        return issue(id, UUID.randomUUID().toString());
+    }
+
+    public Login.Token issue(Long id, String session) {
         Instant now = Instant.now();
-        JwtClaimsSet claims = JwtClaimsSet.builder().issuer(issuer).subject(id.toString())
+        JwtClaimsSet claims = JwtClaimsSet.builder().claim("sid",session).issuer(issuer).subject(id.toString())
                 .audience(List.of(audience)).issuedAt(now).expiresAt(now.plusSeconds(seconds)).build();
         var header = JwsHeader.with(MacAlgorithm.HS256).build();
         var encoder = new NimbusJwtEncoder(new ImmutableSecret<>(key));

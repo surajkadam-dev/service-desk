@@ -16,7 +16,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
     public record Failure(Instant timestamp, int status, String error, String message,
-                          String path, Map<String,String> fieldErrors) {}
+                          String path, String code, String correlationId, Map<String,String> fieldErrors) {}
 
     public static Failure failure(int code, String path, Map<String,String> fields) {
         String message = switch (code) {
@@ -25,10 +25,11 @@ public class GlobalExceptionHandler {
             case 403 -> "Access denied";
             case 404 -> "Resource not found";
             case 409 -> "Data or workflow conflict";
+            case 413 -> "Provide a body up to 64 KiB with Content-Length";
             case 429 -> "Too many requests";
             default -> "Request failed";
         };
-        return new Failure(Instant.now(), code, HttpStatus.valueOf(code).getReasonPhrase(), message, path, fields);
+        return new Failure(Instant.now(), code, HttpStatus.valueOf(code).getReasonPhrase(), message, path, HttpStatus.valueOf(code).name(), com.servicedesk.security.RequestContext.id(), fields);
     }
 
     @ExceptionHandler(Exception.class)
