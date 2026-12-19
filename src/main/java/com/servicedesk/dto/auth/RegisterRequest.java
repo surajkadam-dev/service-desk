@@ -3,6 +3,8 @@ package com.servicedesk.dto.auth;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.Pattern;
+import com.servicedesk.dto.registration.AuthoriseEmployeeRequest;
 
 public record RegisterRequest(
 
@@ -21,12 +23,22 @@ public record RegisterRequest(
                 max = 72,
                 message = "Password must contain 8 to 72 characters"
         )
-        String password
+        String password,
+
+        @NotBlank @Size(max = 64) @Pattern(regexp = AuthoriseEmployeeRequest.ID_PATTERN)
+        String employeeId,
+
+        @NotBlank @Size(max = 128)
+        String registrationCode
 
 ) {
+    public RegisterRequest {
+        employeeId = AuthoriseEmployeeRequest.normaliseId(employeeId);
+        email = AuthoriseEmployeeRequest.normaliseEmail(email);
+    }
 
     @Override
     public String toString() {
-        return "RegisterRequest[password=REDACTED]";
+        return "RegisterRequest[redacted]";
     }
 }

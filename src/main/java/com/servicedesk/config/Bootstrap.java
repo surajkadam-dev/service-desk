@@ -1,6 +1,6 @@
 package com.servicedesk.config;
 
-import com.servicedesk.dto.auth.RegisterRequest;
+import jakarta.validation.constraints.*;
 import com.servicedesk.enums.Role;
 import com.servicedesk.repository.UserRepository;
 import com.servicedesk.service.AuthService;
@@ -15,11 +15,16 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Configuration
 @ConditionalOnProperty(name="ADMIN_ENABLED", havingValue="true")
 public class Bootstrap {
+    private record Credentials(@NotBlank @Email @Size(max = 255) String email,
+                               @NotBlank @Size(min = 8, max = 72) String password) {
+        @Override public String toString() { return "Credentials[redacted]"; }
+    }
+
     @Bean
     ApplicationRunner initialize(Environment env, Validator validator, TransactionTemplate tx,
                                  UserRepository users, AuthService auth) {
         return args -> {
-            var input = new RegisterRequest("Administrator",
+            var input = new Credentials(
                     env.getRequiredProperty("ADMIN_EMAIL").strip().toLowerCase(Locale.ROOT),
                     env.getRequiredProperty("ADMIN_PASSWORD"));
             if (!validator.validate(input).isEmpty()) throw new IllegalArgumentException("Invalid bootstrap settings");
@@ -29,8 +34,7 @@ public class Bootstrap {
                     if (existing.get().getRole() != Role.ADMIN) throw new IllegalStateException("Bootstrap email occupied");
                     return;
                 }
-                Long id = auth.register(input).id();
-                users.findById(id).orElseThrow().changeRole(Role.ADMIN);
+                auth.createBootstrapAdmin(input.email(), input.password());
             });
         };
     }

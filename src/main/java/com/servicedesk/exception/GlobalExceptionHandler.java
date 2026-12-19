@@ -35,6 +35,15 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     ResponseEntity<Failure> handle(Exception ex, HttpServletRequest request) {
         Map<String,String> fields = new TreeMap<>();
+        // Do not distinguish an unknown invitation from a consumed code or a duplicate account.
+        if (ex instanceof InvalidRegistrationException ||
+                (request.getRequestURI().endsWith("/api/auth/register") &&
+                        (ex instanceof DataIntegrityViolationException || ex instanceof ConcurrencyFailureException))) {
+            var failure = failure(400, request.getRequestURI(), fields);
+            return ResponseEntity.badRequest().body(new Failure(failure.timestamp(), 400, failure.error(),
+                    InvalidRegistrationException.MESSAGE, failure.path(), failure.code(),
+                    failure.correlationId(), fields));
+        }
         int code = switch (ex) {
             case MethodArgumentNotValidException invalid -> {
                 invalid.getFieldErrors().forEach(e -> fields.putIfAbsent(e.getField(), e.getDefaultMessage()));

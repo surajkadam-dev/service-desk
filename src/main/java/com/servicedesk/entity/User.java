@@ -13,6 +13,12 @@ public class User {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    // Legacy accounts and the bootstrap administrator have no organisation identifier.
+    @Column(name = "employee_id", length = 64, unique = true, updatable = false)
+    private String employeeId;
+
+    public String getEmployeeId() { return employeeId; }
+
     @Column(nullable = false, length = 100)
     private String name;
 
@@ -55,6 +61,11 @@ public class User {
             String email,
             String passwordHash
     ) {
+        this(name, email, passwordHash, null);
+    }
+
+    public User(String name, String email, String passwordHash, String employeeId) {
+        this.employeeId = employeeId;
         this.name = name;
         this.email = email;
         this.passwordHash = passwordHash;

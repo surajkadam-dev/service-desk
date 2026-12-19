@@ -10,6 +10,9 @@ import org.springframework.data.jpa.repository.*;
 public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByEmail(String email);
     boolean existsByEmail(String email);
+
+
+    boolean existsByEmployeeIdOrEmail(String employeeId, String email);
     Page<User> findByRole(Role role, Pageable pageable);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

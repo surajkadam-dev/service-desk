@@ -4,7 +4,7 @@ import com.servicedesk.dto.auth.*;
 import com.servicedesk.dto.ticket.TicketData;
 import com.servicedesk.entity.*;
 import com.servicedesk.enums.*;
-import com.servicedesk.exception.DuplicateEmailException;
+import com.servicedesk.exception.InvalidRegistrationException;
 import com.servicedesk.repository.*;
 import com.servicedesk.security.Tokens;
 import com.servicedesk.service.*;
@@ -19,14 +19,23 @@ import static org.mockito.Mockito.*;
 class DomainTests {
     private final UserRepository users = mock(UserRepository.class);
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder(4);
-    private final AuthService registration = new AuthService(users, encoder);
-    private final RegisterRequest request = new RegisterRequest(" Sam ", "SAM@example.org", "test-pass");
+    private final EmployeeRegistrationService eligibility = mock(EmployeeRegistrationService.class);
+    private final AuthService registration = new AuthService(users, encoder, eligibility);
+    private final RegisterRequest request = new RegisterRequest(" Sam ", "SAM@example.org", "test-pass",
+            " emp-42 ", java.util.UUID.randomUUID().toString());
+
+    private void authoriseSam() {
+        var row = new EmployeeRegistration("EMP-42", "sam@example.org", null, java.time.Instant.now());
+        when(eligibility.verify("EMP-42", "sam@example.org", request.registrationCode())).thenReturn(row);
+    }
     private final String key = Base64.getEncoder().encodeToString(new byte[32]);
 
     @Test
     void registrationHashesAndNormalizes() {
+        authoriseSam();
         when(users.saveAndFlush(any(User.class))).thenAnswer(invocation -> {
             User saved = invocation.getArgument(0);
+            assertEquals("EMP-42", saved.getEmployeeId());
             assertTrue(encoder.matches(request.password(), saved.getPasswordHash()));
             return saved;
         });
@@ -37,10 +46,13 @@ class DomainTests {
 
     @Test
     void rejectsDuplicatesAndLongUtf8() {
-        when(users.existsByEmail("sam@example.org")).thenReturn(true);
-        assertThrows(DuplicateEmailException.class, () -> registration.register(request));
+        authoriseSam();
         assertThrows(IllegalArgumentException.class, () -> registration.register(
-                new RegisterRequest("Sam", request.email(), "\u00e9".repeat(37))));
+                new RegisterRequest("Sam", request.email(), "\u00e9".repeat(37), request.employeeId(), request.registrationCode())));
+        when(eligibility.verify(anyString(), anyString(), anyString())).thenThrow(new InvalidRegistrationException());
+        assertThrows(InvalidRegistrationException.class, () -> registration.register(request));
+        verify(users, never()).saveAndFlush(any());
+        verify(eligibility, never()).complete(any(), any());
     }
 
     @Test

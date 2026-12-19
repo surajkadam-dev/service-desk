@@ -21,6 +21,7 @@ public class Journal {
     }
 
     private String type(String action) {
+        if (action.startsWith("REGISTRATION_")) return "EMPLOYEE_REGISTRATION";
         if(action.startsWith("CATALOGUE")) return "CATALOGUE";
         if(action.startsWith("REPORT")) return "REPORT";
         if(action.startsWith("ASSET")) return "ASSET";

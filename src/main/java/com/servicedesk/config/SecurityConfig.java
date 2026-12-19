@@ -59,7 +59,7 @@ public class SecurityConfig {
 
     @Bean
     org.springframework.web.cors.UrlBasedCorsConfigurationSource corsConfigurationSource(
-            @org.springframework.beans.factory.annotation.Value("${FRONTEND_ORIGIN:}") String origin) {
+            @org.springframework.beans.factory.annotation.Value("${FRONTEND_ORIGIN:http://localhost:5173}") String origin) {
         var source=new org.springframework.web.cors.UrlBasedCorsConfigurationSource();
         if (!origin.isBlank()) {
             if (origin.contains("*") || !origin.matches("https?://[^/]+")) throw new IllegalArgumentException("Invalid origin");

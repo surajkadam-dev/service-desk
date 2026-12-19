@@ -57,11 +57,58 @@ class ServiceDeskApplicationTests {
 
     private long register(String name) throws Exception {
         var body = credentials(name);
+        var issued = call("POST admin/employee-registrations", administratorToken(),
+                Map.of("employeeId", "EMP-" + name, "email", body.get("email")), 201);
+        body.put("employeeId", issued.get("employeeId").asString());
+        body.put("registrationCode", issued.get("registrationCode").asString());
         body.put("name", name);
         var result = call("POST auth/register", null, body, 201);
         assertEquals("EMPLOYEE", result.get("role").asString());
         assertFalse(result.has("passwordHash"));
         return result.get("id").asLong();
+    }
+
+    private String administratorToken() {
+        var root = credentials("root");
+        return sessions.login(new com.servicedesk.dto.auth.Login(root.get("email"), root.get("password")))
+                .token().accessToken();
+    }
+
+    @Test
+    void registrationLifecycle() throws Exception {
+        String admin = administratorToken();
+        String path = "admin/employee-registrations";
+        var body = credentials("onboard");
+        body.put("name", "New employee");
+        body.put("employeeId", " it-0042 ");
+        var input = Map.of("employeeId", body.get("employeeId"), "email", body.get("email"));
+        var response = mvc.perform(request(HttpMethod.POST, "/api/" + path)
+                        .header("Authorization", "Bearer " + admin)
+                        .contentType("application/json").content(json.writeValueAsBytes(input)))
+                .andExpect(status().isCreated()).andReturn().getResponse();
+        assertTrue(response.getHeader("Cache-Control").contains("no-store"));
+        var issued = json.readTree(response.getContentAsByteArray());
+        assertEquals("IT-0042", issued.get("employeeId").asString());
+        String item = path + "/" + issued.get("id").asLong();
+        body.put("registrationCode", issued.get("registrationCode").asString());
+        var replacement = call("POST " + item + "/regenerate", admin, null, 200);
+        var failure = call("POST auth/register", null, body, 400);
+        body.put("registrationCode", replacement.get("registrationCode").asString());
+        var created = call("POST auth/register", null, body, 201);
+        assertEquals("EMPLOYEE", created.get("role").asString());
+        assertEquals("IT-0042", users.findByEmail(body.get("email")).orElseThrow().getEmployeeId());
+        var replay = call("POST auth/register", null, body, 400);
+        assertEquals(failure.get("message"), replay.get("message"));
+        call("PATCH " + item + "/revoke", admin, null, 409);
+        var rows = call("GET " + path + "?status=REGISTERED", admin, null, 200).get("items");
+        assertFalse(rows.isEmpty());
+        for (var row : rows) {
+            assertEquals("REGISTERED", row.get("status").asString());
+            assertFalse(row.has("registrationCode") || row.has("codeHash"));
+        }
+        var unused = call("POST " + path, admin,
+                Map.of("employeeId","IT-0043","email","unused@example.org"), 201);
+        call("PATCH " + path + "/" + unused.get("id").asLong() + "/revoke", admin, null, 204);
     }
 
     private String login(String name) throws Exception {
@@ -159,7 +206,7 @@ class ServiceDeskApplicationTests {
         long employeeId = register("employee");
         var duplicate = credentials("EMPLOYEE");
         duplicate.put("name", "again");
-        call("POST auth/register", null, duplicate, 409);
+        call("POST auth/register", null, duplicate, 400);
         long engineerId = register("engineer");
         long otherId = register("other");
         String admin = login("root"), employee = login("employee"), engineer = login("engineer"), other = login("other");

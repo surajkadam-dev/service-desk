@@ -2,85 +2,46 @@ package com.servicedesk.service;
 
 import com.servicedesk.dto.auth.RegisterRequest;
 import com.servicedesk.dto.auth.RegisterResponse;
-
 import com.servicedesk.entity.User;
-import com.servicedesk.exception.DuplicateEmailException;
+import com.servicedesk.enums.Role;
 import com.servicedesk.repository.UserRepository;
-
+import java.nio.charset.StandardCharsets;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.nio.charset.StandardCharsets;
-import java.util.Locale;
-
 @Service
 public class AuthService {
-
-    private final UserRepository userRepository;
-
+    private final UserRepository users;
     private final PasswordEncoder passwordEncoder;
+    private final EmployeeRegistrationService registrations;
 
-    public AuthService(
-            UserRepository userRepository,
-            PasswordEncoder passwordEncoder
-    ) {
-
-        this.userRepository = userRepository;
+    public AuthService(UserRepository users, PasswordEncoder passwordEncoder,
+                       EmployeeRegistrationService registrations) {
+        this.users = users;
         this.passwordEncoder = passwordEncoder;
+        this.registrations = registrations;
     }
 
     @Transactional
-    public RegisterResponse register(
-            RegisterRequest request
-    ) {
+    public RegisterResponse register(RegisterRequest request) {
+        var registration = registrations.verify(request.employeeId(), request.email(), request.registrationCode());
+        var user = createUser(request.name(), registration.getEmail(), request.password(), registration.getEmployeeId());
+        registrations.complete(registration, user.getId());
+        return new RegisterResponse(user.getId(), user.getName(), user.getEmail(), user.getRole(), user.getCreatedAt());
+    }
 
-        // 1. Normalise name
-        String name = request.name().strip();
+    // Called only by the environment-controlled startup runner, never by the public controller.
+    @Transactional
+    public void createBootstrapAdmin(String email, String password) {
+        createUser("Administrator", email, password, null).changeRole(Role.ADMIN);
+    }
 
-        // 2. Normalise email
-        String email = request.email()
-                .strip()
-                .toLowerCase(Locale.ROOT);
-
-        if (request.password()
-                .getBytes(StandardCharsets.UTF_8).length > 72) {
-
-            throw new IllegalArgumentException(
-                    "Password exceeds BCrypt byte limit"
-            );
+    private User createUser(String name, String email, String password, String employeeId) {
+        if (password.getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new IllegalArgumentException("Password exceeds BCrypt byte limit");
         }
-
-        // 4. Check duplicate email
-        if (userRepository.existsByEmail(email)) {
-
-            throw new DuplicateEmailException(
-                    "Email is already registered"
-            );
-        }
-
-        // 5. Hash password
-        String passwordHash =
-                passwordEncoder.encode(request.password());
-
-        // 6. Create User entity
-        User user = new User(
-                name,
-                email,
-                passwordHash
-        );
-
-        // 7. Persist user in database
-        User savedUser =
-                userRepository.saveAndFlush(user);
-
-        // 8. Convert entity into response DTO
-        return new RegisterResponse(
-                savedUser.getId(),
-                savedUser.getName(),
-                savedUser.getEmail(),
-                savedUser.getRole(),
-                savedUser.getCreatedAt()
-        );
+        var user = new User(name.strip(), email, passwordEncoder.encode(password), employeeId);
+        return users.saveAndFlush(user);
     }
 }
